@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [ValidateSet('Password', 'Pin')]
     [string]$Mode = 'Password',
@@ -13,7 +13,7 @@ param(
 $PasswordChars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+'
 $PinChars      = '0123456789'
 
-if ($Interactive) {
+if ($Interactive -or $PSBoundParameters.Count -eq 0) {
     $modeInput = Read-Host 'Mode (Password/Pin) [Password]'
     if ($modeInput -match '^(?i)pin$') { $Mode = 'Pin' } else { $Mode = 'Password' }
 
@@ -25,7 +25,7 @@ if ($Interactive) {
     if ($copyInput -match '^(?i)y(es)?$') { $Copy = $true }
 }
 
-if (-not $PSBoundParameters.ContainsKey('Length') -and -not $Interactive) {
+if (-not $PSBoundParameters.ContainsKey('Length') -and -not ($Interactive -or $PSBoundParameters.Count -eq 0)) {
     $Length = if ($Mode -eq 'Pin') { 6 } else { 16 }
 }
 
