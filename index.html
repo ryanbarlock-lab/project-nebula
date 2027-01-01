@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Nebula — Password & PIN Generator</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --btn-bg: #1e293b;
+      --btn-hover: #334155;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .row {
+      margin-bottom: 1.25rem;
+    }
+    label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      padding: 0.6rem 0.9rem;
+      font-size: 0.9rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--btn-hover); }
+    button.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary {
+      width: 100%;
+      background: var(--accent);
+      color: #020617;
+      border: none;
+      font-weight: 600;
+      padding: 0.7rem;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .output {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.05rem;
+      word-break: break-all;
+      min-height: 3.1rem;
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+      letter-spacing: 0.03em;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: var(--success);
+      text-align: center;
+      min-height: 1.1rem;
+      margin-top: 0.75rem;
+    }
+    .foot {
+      margin-top: 1.25rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Project Nebula</h1>
+    <p class="subtitle">Client-side password &amp; PIN generator using Web Crypto</p>
+
+    <div id="controls">
+      <div class="row modes">
+        <button id="modePassword" class="active" type="button">Password</button>
+        <button id="modePin" type="button">PIN</button>
+      </div>
+
+      <div class="row">
+        <label for="length">
+          <span>Length</span>
+          <strong id="lengthVal">16</strong>
+        </label>
+        <input id="length" type="range" min="8" max="64" value="16" />
+      </div>
+
+      <div class="row">
+        <button id="generateBtn" class="primary" type="button">Generate</button>
+      </div>
+    </div>
+
+    <div id="output" class="output" aria-live="polite">Click Generate to create a value</div>
+
+    <div class="actions">
+      <button id="copyBtn" type="button">Copy</button>
+      <button id="resetBtn" type="button">Start Over</button>
+      <button id="finishBtn" type="button">Finish</button>
+    </div>
+
+    <div id="status" class="status"></div>
+    <p class="foot">Runs 100% locally in your browser. Nothing is logged or transmitted.</p>
+  </main>
+
+  <script>
+    const PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*()-_=+";
+    const PIN_CHARS = "0123456789";
+
+    let mode = "password";
+    let currentValue = "";
+
+    const modePassword = document.getElementById("modePassword");
+    const modePin = document.getElementById("modePin");
+    const lengthInput = document.getElementById("length");
+    const lengthVal = document.getElementById("lengthVal");
+    const generateBtn = document.getElementById("generateBtn");
+    const outputEl = document.getElementById("output");
+    const copyBtn = document.getElementById("copyBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const finishBtn = document.getElementById("finishBtn");
+    const statusEl = document.getElementById("status");
+    const controlsEl = document.getElementById("controls");
+
+    function secureRandomIndex(max) {
+      const limit = Math.floor(256 / max) * max;
+      const buf = new Uint8Array(1);
+      while (true) {
+        crypto.getRandomValues(buf);
+        if (buf[0] < limit) return buf[0] % max;
+      }
+    }
+
+    function generateValue() {
+      const charset = mode === "password" ? PASSWORD_CHARS : PIN_CHARS;
+      const len = Number(lengthInput.value);
+      let result = "";
+      for (let i = 0; i < len; i++) {
+        result += charset[secureRandomIndex(charset.length)];
+      }
+      currentValue = result;
+      outputEl.textContent = result;
+      statusEl.textContent = "";
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      modePassword.classList.toggle("active", mode === "password");
+      modePin.classList.toggle("active", mode === "pin");
+      if (mode === "pin") {
+        lengthInput.min = 4;
+        lengthInput.max = 12;
+        lengthInput.value = 6;
+      } else {
+        lengthInput.min = 8;
+        lengthInput.max = 64;
+        lengthInput.value = 16;
+      }
+      lengthVal.textContent = lengthInput.value;
+      currentValue = "";
+      outputEl.textContent = "Click Generate to create a value";
+      statusEl.textContent = "";
+    }
+
+    modePassword.addEventListener("click", () => setMode("password"));
+    modePin.addEventListener("click", () => setMode("pin"));
+    lengthInput.addEventListener("input", () => {
+      lengthVal.textContent = lengthInput.value;
+    });
+    generateBtn.addEventListener("click", generateValue);
+
+    copyBtn.addEventListener("click", async () => {
+      if (!currentValue) return;
+      try {
+        await navigator.clipboard.writeText(currentValue);
+        statusEl.textContent = "Copied to clipboard.";
+      } catch {
+        statusEl.textContent = "Copy blocked — select and copy manually.";
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      controlsEl.classList.remove("hidden");
+      setMode("password");
+    });
+
+    finishBtn.addEventListener("click", () => {
+      currentValue = "";
+      outputEl.textContent = "Session cleared.";
+      controlsEl.classList.add("hidden");
+      statusEl.textContent = "Click Start Over to generate another.";
+    });
+  </script>
+</body>
+</html>
