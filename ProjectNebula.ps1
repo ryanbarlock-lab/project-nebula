@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [ValidateSet('Password', 'Pin')]
     [string]$Mode = 'Password',
