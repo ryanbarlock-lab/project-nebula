@@ -4,6 +4,6 @@ Secure, client-side password and PIN generator with zero external dependencies.
 
 **Live demo:** https://ryanbarlock-lab.github.io/project-nebula/
 
-- Uses the Web Crypto API with rejection sampling to avoid modulo bias.
-- Runs entirely in the browser—no tracking, external scripts, or data transmission.
+- Uses browser-grade cryptographic randomness (Web Crypto) with bias-free character selection instead of `Math.random()`.
+- Runs 100% locally in your browser—no tracking, external scripts, or data transmission.
 - Supports Password (8–64 chars) and PIN (4–12 digits) modes with Copy, Start Over, and Finish.
